@@ -1,0 +1,170 @@
+name: Release
+
+# Push a tag like v1.0.0 to build the Mac .dmg files and the Windows .exe and publish them as a
+# GitHub Release. Every installer is installed and started on a clean machine first; if one fails,
+# nothing is published. The same goes for updating: an older copy has to update itself to the new files.
+# Pushes to release-test/** branches, or a manual run, build and test only.
+on:
+  push:
+    tags: ["v*"]
+    branches: ["release-test/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "macOS (Apple silicon)", platform: macos-latest, bundle: "app,dmg", file: LahLahMarketing_aarch64.dmg }
+          - { name: "macOS (Intel)", platform: macos-15-intel, bundle: "app,dmg", file: LahLahMarketing_x64.dmg }
+          - { name: "Windows", platform: windows-latest, bundle: nsis, file: LahLahMarketing_x64-setup.exe }
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+          # On Windows, Bun fails to unpack the baseline program it should compile into (1.3.14), so start with that one.
+          bun-download-url: ${{ runner.os == 'Windows' && 'https://github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-windows-x64-baseline.zip' || '' }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+      - run: npm ci
+      - run: npm test
+      # The key signs the files that installed apps update to. They refuse anything signed with another key.
+      # GitHub's Macs sometimes say "Resource busy" while the disk image is made, so try again.
+      - name: Build
+        run: |
+          build() { npx tauri build --bundles ${{ matrix.bundle }} --config src-tauri/tauri.release.conf.json; }
+          build || { sleep 20; build; } || { sleep 60; build; }
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - name: Give the installer a fixed name
+        run: |
+          mkdir -p installer
+          cd src-tauri/target/release/bundle
+          out="$GITHUB_WORKSPACE/installer"; [ "$RUNNER_OS" = Windows ] && out=$(cygpath "$out")
+          file="${{ matrix.file }}"
+          if [ "$RUNNER_OS" = macOS ]; then
+            cp dmg/*.dmg "$out/$file"
+            cp macos/*.app.tar.gz "$out/${file%.dmg}.app.tar.gz"
+            cp macos/*.app.tar.gz.sig "$out/${file%.dmg}.app.tar.gz.sig"
+          else
+            cp nsis/*-setup.exe "$out/$file"
+            cp nsis/*-setup.exe.sig "$out/$file.sig"
+          fi
+          cd "$GITHUB_WORKSPACE"
+          ls -la installer
+
+      - name: Install it and start it (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach "installer/${{ matrix.file }}" -nobrowse -mountpoint /tmp/dmg
+          cp -R "/tmp/dmg/LahLah Marketing.app" /Applications/
+          hdiutil detach /tmp/dmg
+          codesign --verify --deep --strict "/Applications/LahLah Marketing.app"
+          open "/Applications/LahLah Marketing.app"
+          for i in $(seq 1 60); do
+            port=$(lsof -nP -iTCP -sTCP:LISTEN | awk '/^lahlah-se/ {sub(/.*:/, "", $9); if (!n++) print $9}' || true) # lsof fails when nothing listens yet
+            [ -n "$port" ] && break
+            sleep 1
+          done
+          [ -n "$port" ] || { echo "The app did not start."; exit 1; }
+          curl -fsS -o /tmp/page.html "http://127.0.0.1:$port/"
+          grep -q "<title>LahLah Marketing</title>" /tmp/page.html || { echo "Wrong page."; exit 1; }
+          curl -fsS -o /tmp/state.json "http://127.0.0.1:$port/api/state"
+          grep -q '"app":"LahLah Marketing"' /tmp/state.json || { echo "The app's own server did not answer."; exit 1; }
+          curl -fsS -o /dev/null "http://127.0.0.1:$port/icon.png"
+          sleep 5
+          pgrep -f "LahLah Marketing.app/Contents/MacOS/lahlah-marketing"
+          ls "$HOME/LahLah Marketing"
+
+      - name: Install it and start it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process -Wait -FilePath "installer\${{ matrix.file }}" -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\LahLah Marketing" -Filter 'lahlah-marketing.exe' -Recurse | Select-Object -First 1
+          if (-not $exe) { Get-ChildItem "$env:LOCALAPPDATA\LahLah Marketing" -Recurse -Depth 1; throw 'The app was not installed.' }
+          Start-Process $exe.FullName
+          $port = $null
+          foreach ($i in 1..60) {
+            $server = Get-Process lahlah-server -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($server) { $port = (Get-NetTCPConnection -State Listen -OwningProcess $server.Id -ErrorAction SilentlyContinue | Select-Object -First 1).LocalPort }
+            if ($port) { break }
+            Start-Sleep 1
+          }
+          if (-not $port) { throw 'The app did not start.' }
+          $page = Invoke-WebRequest "http://127.0.0.1:$port/" -UseBasicParsing
+          if ($page.Content -notmatch '<title>LahLah Marketing</title>') { throw 'Wrong page.' }
+          if ((Invoke-WebRequest "http://127.0.0.1:$port/api/state" -UseBasicParsing).Content -notmatch '"app":"LahLah Marketing"') { throw "The app's own server did not answer." }
+          Invoke-WebRequest "http://127.0.0.1:$port/icon.png" -UseBasicParsing | Out-Null
+          Start-Sleep 5
+          $app = Get-Process lahlah-marketing -ErrorAction SilentlyContinue
+          if (-not $app) { throw 'The window closed.' }
+          "Window title: $($app.MainWindowTitle)"
+          Get-ChildItem "$HOME\LahLah Marketing"
+
+      - name: Let an older copy update itself to the new files
+        run: |
+          node scripts/test-update.mjs old-config > old.json
+          rm -rf src-tauri/target/release/bundle
+          npx tauri build --bundles ${{ runner.os == 'macOS' && 'app' || 'nsis' }} --config old.json
+          file="installer/${{ matrix.file }}"
+          if [ "$RUNNER_OS" = macOS ]; then
+            node scripts/test-update.mjs run src-tauri/target/release/bundle/macos/*.app "${file%.dmg}.app.tar.gz"
+          else
+            node scripts/test-update.mjs run src-tauri/target/release/bundle/nsis/*-setup.exe "$file"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: installer/*
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/latest-json.mjs installers "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME"
+          rm installers/*.sig # latest.json holds the signatures
+          cat > notes.md <<'EOF'
+          | Your computer | File |
+          |---|---|
+          | Mac, M1 or newer | `LahLahMarketing_aarch64.dmg` |
+          | Mac, Intel | `LahLahMarketing_x64.dmg` |
+          | Windows 10 or 11 | `LahLahMarketing_x64-setup.exe` |
+
+          LahLah Marketing updates itself from here on. Install [LahLah Video](https://github.com/alfredang/LahLahVideo/releases/latest) too, to edit what your agents film.
+
+          The installers are not signed yet, so your computer asks once before it opens the app. The README shows what to click.
+          EOF
+          gh release create "$GITHUB_REF_NAME" installers/* -R "$GITHUB_REPOSITORY" --title "LahLah Marketing $GITHUB_REF_NAME" --notes-file notes.md

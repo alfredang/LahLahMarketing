@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LahLah Marketing",
+  "version": "1.0.0",
+  "identifier": "com.tertiaryinfotech.lahlahmarketing",
+  "build": {
+    "beforeBuildCommand": "npm run build && npm run sidecar",
+    "beforeDevCommand": "npm run build && npm run sidecar",
+    "frontendDist": "../dist"
+  },
+  "app": { "windows": [], "security": { "csp": null } },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg"],
+    "publisher": "Tertiary Infotech Academy",
+    "copyright": "Copyright (c) Tertiary Infotech Academy Pte Ltd",
+    "category": "Video",
+    "shortDescription": "Video marketing agents: research, script, film, edit and schedule",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "externalBin": ["binaries/lahlah-server"],
+    "resources": { "../dist": "dist" },
+    "macOS": { "signingIdentity": "-", "minimumSystemVersion": "13.0" },
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/alfredang/LahLahMarketing/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEYwOEM4Q0Q3Njk5OUYyMEQKUldRTjhwbHAxNHlNOE05alZpS3RVSXg1SEtCT3VRN2FFWkxXcUliZ2lYcnZ3aEZMMXdLcWVqR3gK",
+      "requireSignedVersion": true,
+      "windows": { "installMode": "quiet" }
+    }
+  }
+}

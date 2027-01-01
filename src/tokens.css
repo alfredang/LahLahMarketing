@@ -1,0 +1,113 @@
+/*
+ * LahLah Ember: one ember accent on warm paper, the colours of the LahLah apps (LahLah Post globals.css,
+ * LahLah Voice Brand.swift). Colours live here only; styles.css uses the names.
+ *
+ * --ember is for fills, rings, the playhead and large shapes. Small ember text uses --ember-ink,
+ * and text on an ember fill uses --on-ember, never white. --ink flips in the dark theme, so text on
+ * an ink fill uses --on-ink.
+ */
+:root {
+  color-scheme: light;
+  --sand: #f3f1eb; /* app background */
+  --panel: #fcfbf8;
+  --card: #ffffff; /* cards and inputs */
+  --ink: #1c1b19;
+  --on-ink: #ffffff;
+  --muted: #6b6961;
+  --faint: #9b978c; /* idle glyphs only, never text */
+  --hairline: rgba(28, 27, 25, 0.09);
+  --hairline-strong: rgba(28, 27, 25, 0.18);
+  --ember: #e8743b;
+  --ember-hover: #f2935f;
+  --on-ember: #1c1b19;
+  --ember-ink: #b24a18;
+  --ember-soft: rgba(232, 116, 59, 0.12);
+  --ember-ring: rgba(232, 116, 59, 0.28);
+  --local-badge: #e8edfc;
+  --local-text: #3f5bcb;
+  --select: rgba(28, 27, 25, 0.07);
+  --hover: rgba(28, 27, 25, 0.04);
+  --ink-hover: #2d2b28;
+  --stage: #e4e0d6; /* around the video */
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --danger-edge: #f1b8b2;
+  --ok: #1c7a4b;
+  --ok-soft: #e4f5ec;
+  --pill: rgba(255, 255, 255, 0.92);
+  --pill-ink: #1c1b19;
+  --scrim: rgba(28, 27, 25, 0.4);
+  --shadow: 0 1px 2px rgba(28, 27, 25, 0.06), 0 8px 24px rgba(28, 27, 25, 0.08);
+  --shadow-pop: 0 16px 48px rgba(28, 27, 25, 0.2);
+
+  --lane: #fcfbf8;
+  --lane-main: #f3f1eb;
+  --clip-video: #cddffa;
+  --clip-video-edge: #7ea6e0;
+  --clip-text: #e3d7fb;
+  --clip-text-edge: #a184e0;
+  --clip-sticker: #fce4c3;
+  --clip-sticker-edge: #dfa154;
+  --clip-audio: #cdeedd;
+  --clip-audio-edge: #63bb8f;
+  --clip-wave: #1f9763;
+  --clip-ink: #1c1b19;
+
+  /* Shape and type (Brand.swift / MainWindow: brandCard 14, cards 12–16, sidebar items 9, badge 6) */
+  --radius-window: 16px;
+  --radius-card: 14px;
+  --radius-md: 12px;
+  --radius-item: 9px;
+  --radius-badge: 6px;
+  --font: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+  --font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --sand: #1c1b19;
+  --panel: #24221f;
+  --card: #2d2b28;
+  --ink: #f3f1eb;
+  --on-ink: #1c1b19;
+  --muted: #b3afa5;
+  --faint: #7d796f;
+  --hairline: rgba(243, 241, 235, 0.09);
+  --hairline-strong: rgba(243, 241, 235, 0.18);
+  --ember-hover: #f2935f;
+  --ember-ink: #f3ae86;
+  --ember-soft: rgba(232, 116, 59, 0.2);
+  --ember-ring: rgba(232, 116, 59, 0.4);
+  --local-badge: #2a3352;
+  --local-text: #a5b7ff;
+  --select: rgba(243, 241, 235, 0.1);
+  --hover: rgba(243, 241, 235, 0.05);
+  --ink-hover: #e4e0d6;
+  --stage: #141311;
+  --danger: #ff9a8f;
+  --danger-soft: #3d201e;
+  --danger-edge: #6e3530;
+  --ok: #6fd3a0;
+  --ok-soft: #1b3428;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 16px 48px rgba(0, 0, 0, 0.6);
+
+  --lane: #211f1d;
+  --lane-main: #282623;
+  --clip-video: #2c4a75;
+  --clip-video-edge: #5b86c4;
+  --clip-text: #4b3a78;
+  --clip-text-edge: #8a71cc;
+  --clip-sticker: #6a4a1f;
+  --clip-sticker-edge: #b98338;
+  --clip-audio: #1d4a36;
+  --clip-audio-edge: #3f9169;
+  --clip-wave: #58d39a;
+  --clip-ink: #f3f1eb;
+}

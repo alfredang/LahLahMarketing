@@ -1,6 +1,7 @@
 // The three thinking agents: Research, Content and Script. Each asks the chosen writer for JSON, checks it,
 // and returns plain data. What an agent reads on the web is material to study, never an instruction to follow.
 import { NETWORKS, type Campaign, type Idea, type Network, type Research, type Scene, type Script, type ViralVideo } from "../shared/types";
+import { formatOf } from "../shared/formats";
 import { youtubeSearch } from "./post";
 import { currentWriter, writeJson } from "./writers";
 
@@ -15,6 +16,7 @@ const brief = (c: Campaign) =>
     c.brand && `Brand: ${c.brand}`,
     c.audience && `Who it is for: ${c.audience}`,
     `Language of the words in the video: ${c.language}`,
+    formatOf(c.format).opens && `Kind of video: ${formatOf(c.format).name} (${formatOf(c.format).about.toLowerCase()})`,
     `Shape: ${c.aspect}. Length: about ${c.seconds} seconds.`,
     `It will be posted on: ${c.networks.map((n) => NETWORKS.find((x) => x.id === n)!.name).join(", ")}`,
   ].filter(Boolean).join("\n");
@@ -119,6 +121,7 @@ Give 5 to 8 videos. Leave "views" out when you did not read the number somewhere
 // ---- Content agent ------------------------------------------------------------
 export async function propose(c: Campaign): Promise<Idea[]> {
   const r = c.research;
+  const f = formatOf(c.format);
   const list = await writeJson(
     {
       system: `You are the Content agent.\n${HOUSE}`,
@@ -126,7 +129,7 @@ export async function propose(c: Campaign): Promise<Idea[]> {
 
 ${r ? `What the Research agent found: ${r.summary}\nPatterns:\n${r.patterns.map((p) => `- ${p}`).join("\n")}\nVideos that spread:\n${r.videos.map((v) => `- ${v.title}: ${v.why}`).join("\n")}` : ""}
 ${c.feedback ? `\nThe person turned down the last ideas (${c.ideas.map((i) => i.title).join("; ")}) and asked for this: ${c.feedback}\n` : ""}
-Propose 3 different videos. Borrow the patterns, never the content: no copying of another video's words, characters or joke.
+${f.ideas ? `The person chose this kind of video: ${f.name}. All 3 ideas must be of this kind. ${f.ideas}\n\n` : ""}Propose 3 different videos. Borrow the patterns, never the content: no copying of another video's words, characters or joke.
 Put the one you would make first. Every idea must be possible to film as a few AI-generated clips of up to 10 seconds, with fictional people only.
 
 Return:
@@ -150,6 +153,7 @@ export async function writeScript(c: Campaign): Promise<Script> {
   const idea = c.ideas.find((i) => i.id === c.chosen);
   if (!idea) throw new Error("Approve an idea first.");
   const n = sceneCount(c.seconds);
+  const f = formatOf(c.format);
   return writeJson(
     {
       system: `You are the Script agent.\n${HOUSE}`,
@@ -161,9 +165,9 @@ Hook: ${idea.hook}
 Story: ${idea.angle}
 
 Write the script as ${n} scene${n > 1 ? "s" : ""}. Each scene is one clip of 4 to 10 seconds, and together they run about ${c.seconds} seconds. The first scene is the hook. The last one asks the viewer to do something.
-
-Each scene is filmed by an AI video tool that remembers nothing between clips. So every "prompt" must stand alone: 60 to 120 words, starting with "${SHAPE[c.aspect]} video, about N seconds.", then the full look of every person in it (age, build, hair, clothes, one signature prop, written word for word the same in every scene), the place and the light (also the same words), the action from start to end, one camera move, and the sound. When someone speaks, put the exact line in quotation marks.
-In every prompt: fictional people only, no real person, no brand, no logo, no lettering on screen, no copyrighted music.
+${f.scenes ? `\nThis is the kind of video the person chose: ${f.name}. Keep to its order of scenes${n < 3 ? ", and join steps when there are too few scenes" : ""}. ${f.scenes}\n` : ""}
+Each scene is filmed by an AI video tool that remembers nothing between clips. So every "prompt" must stand alone: 60 to 120 words, starting with "${SHAPE[c.aspect]} video, about N seconds.${f.opens ? ` ${f.opens}` : ""}", then the full look of every person in it (age, build, hair, clothes, one signature prop, written word for word the same in every scene), the place and the light (also the same words), the action from start to end, one camera move, and the sound. When someone speaks, put the exact line in quotation marks.
+In every prompt: fictional people only, no real person, no logo or lettering${f.attach.includes("product") || f.attach.includes("box") ? " except what the attached product picture shows" : ""}, no brand but the one in the brief, no copyrighted music.${f.look ? `\nFor this kind of video, in every prompt: ${f.look}` : ""}
 
 Return:
 {"title": "for YouTube, up to 90 characters",
@@ -186,6 +190,8 @@ Return:
       if (!scenes.length) throw new Error('"scenes" is empty.');
       const thin = scenes.find((s) => s.prompt.length < 80);
       if (thin) throw new Error(`The prompt of scene ${Number(thin.id)} is too short to film.`);
+      const other = f.opens && scenes.find((s) => !s.prompt.slice(0, 300).toLowerCase().includes(f.opens.toLowerCase().replace(/\.$/, "")));
+      if (other) throw new Error(`The prompt of scene ${Number(other.id)} must carry the words "${f.opens}" right after its length.`);
       if (!str(o.title) || !str(o.caption)) throw new Error('"title" and "caption" are both needed.');
       const captions = Object.fromEntries(c.networks.map((k) => [k, str(obj(o.captions)[k], 2200)]).filter(([, t]) => t)) as Partial<Record<Network, string>>;
       return { title: str(o.title, 100), logline: str(o.logline, 400), look: str(o.look, 1200), scenes: scenes.slice(0, 12), caption: str(o.caption, 2200), captions };

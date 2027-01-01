@@ -115,6 +115,7 @@ async function route(method: string, parts: string[], url: URL, req: IncomingMes
     case "run": return Flow.rerun(id, String(q.step) as never);
     case "retry": return Flow.go(id), Store.load(id);
     case "approve": return Flow.approve(id, String(q.idea), q);
+    case "format": return Flow.changeFormat(id, String(q.format));
     case "reject": return Flow.reject(id, String(q.feedback ?? ""));
     case "script": return Flow.editScript(id, q);
     case "price": return Flow.priceOf(id, String(q.film), q.scenes);

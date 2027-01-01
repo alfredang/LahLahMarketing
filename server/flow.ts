@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { blankSteps, currentStep, networkName, NETWORKS, STEPS, type Campaign, type Network, type Script, type StepId, type StepState } from "../shared/types";
+import { FORMATS, formatOf } from "../shared/formats";
 import { propose, research, writeScript } from "./agents";
 import { redact } from "./env";
 import { filmOne, quote, videoSeconds } from "./film/index";
@@ -26,7 +27,7 @@ function resetAfter(c: Campaign, step: StepId) {
 
 export interface Brief {
   topic?: unknown; name?: unknown; goal?: unknown; brand?: unknown; audience?: unknown; language?: unknown;
-  aspect?: unknown; seconds?: unknown; networks?: unknown; links?: unknown; autoApprove?: unknown;
+  format?: unknown; aspect?: unknown; seconds?: unknown; networks?: unknown; links?: unknown; autoApprove?: unknown;
 }
 function applyBrief(c: Campaign, q: Brief) {
   if (q.topic !== undefined) c.topic = clean(q.topic, 400);
@@ -34,6 +35,7 @@ function applyBrief(c: Campaign, q: Brief) {
   if (q.brand !== undefined) c.brand = clean(q.brand, 1000);
   if (q.audience !== undefined) c.audience = clean(q.audience, 400);
   if (q.language !== undefined) c.language = clean(q.language, 40) || "English";
+  if (FORMATS.some((f) => f.id === q.format)) c.format = q.format as string;
   if (["9:16", "16:9"].includes(q.aspect as string)) c.aspect = q.aspect as Campaign["aspect"];
   if (Number(q.seconds)) c.seconds = Math.max(5, Math.min(90, Math.round(Number(q.seconds))));
   if (Array.isArray(q.networks)) {
@@ -51,11 +53,11 @@ export function create(q: Brief): Campaign {
   if (topic.length < 3) throw new Error("Type a topic first, for example: kaya toast breakfast sets.");
   const name = clean(q.name, 80) || (topic.length > 48 ? `${topic.slice(0, 47).replace(/\s+\S*$/, "")}…` : topic);
   const c: Campaign = {
-    id: newId(name), name, topic, goal: "", brand: s.brand, audience: s.audience, language: s.language, aspect: "9:16", seconds: 24, networks: s.networks,
+    id: newId(name), name, topic, goal: "", brand: s.brand, audience: s.audience, language: s.language, format: "auto", aspect: "9:16", seconds: 24, networks: s.networks,
     links: [], autoApprove: s.autoApprove, createdAt: now(), updatedAt: now(), steps: blankSteps(), ideas: [], feedback: "", log: [],
   };
   applyBrief(c, q);
-  say(c, "You", `Started with the topic "${c.topic}".`);
+  say(c, "You", `Started with the topic "${c.topic}"${c.format === "auto" ? "" : ` as: ${formatOf(c.format).name}`}.`);
   save(c);
   go(c.id);
   return c;
@@ -157,11 +159,12 @@ function settle(c: Campaign) {
 }
 
 /** Runs one agent again. Everything after it is done again too. */
-export function rerun(id: string, step: StepId): Campaign {
+export function rerun(id: string, step: StepId, change?: (c: Campaign) => void): Campaign {
   const c = load(id);
   if (busy.has(id)) throw new Error("An agent is still at work on this campaign. Wait until it has finished.");
   if (!["research", "propose", "script"].includes(step)) throw new Error("Only an agent can be run again.");
   if (c.script?.scenes.some((s) => s.job?.state === "working")) throw new Error("A scene is being filmed. Wait until it has finished.");
+  change?.(c);
   mark(c, step, "waiting");
   resetAfter(c, step);
   save(c);
@@ -181,6 +184,25 @@ export function approve(id: string, idea: string, edit: { title?: unknown; hook?
   save(c);
   go(id);
   return c;
+}
+/** Another kind of video on the same research: the ideas and everything after them are made again. */
+export function changeFormat(id: string, format: string): Campaign {
+  const f = FORMATS.find((x) => x.id === format);
+  if (!f) throw new Error("There is no such kind of video.");
+  const c = load(id);
+  if (formatOf(c.format).id === f.id) return c;
+  if (Object.values(c.steps).some((s) => s.state === "working")) throw new Error("An agent is still at work on this campaign. Wait until it has finished.");
+  if (c.steps.research.state !== "done") {
+    c.format = f.id;
+    save(c);
+    return c;
+  }
+  rerun(id, "propose", (x) => {
+    x.format = f.id;
+    x.feedback = "";
+    say(x, "You", `Changed the kind of video to: ${f.name}.`);
+  });
+  return load(id);
 }
 export function reject(id: string, feedback: string): Campaign {
   const c = load(id);

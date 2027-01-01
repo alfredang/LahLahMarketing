@@ -1,6 +1,7 @@
 // What opens under the flow map: one panel per step.
 import { useEffect, useMemo, useState } from "react";
 import { NETWORKS, networkName, type AppState, type Campaign, type Idea, type Network, type Scene, type StepId } from "../shared/types";
+import { FORMATS, formatOf } from "../shared/formats";
 import { api } from "./api";
 import { editing } from "./clipboard";
 import { Icon } from "./icons";
@@ -29,9 +30,21 @@ function Standing({ c, step, set, working, waiting }: { c: Campaign; step: StepI
   return <Empty icon={step} title="Not yet"><p>{waiting}</p></Empty>;
 }
 
-export function TopicPanel({ c }: PanelProps) {
+function FormatPicker({ c, set }: { c: Campaign; set: PanelProps["set"] }) {
+  const { act, busy, error } = useAct();
+  const [ask, setAsk] = useState("");
+  const working = Object.values(c.steps).some((s) => s.state === "working");
+  const change = (format: string) => void act("format", async () => set(await api.act(c.id, "format", { format })));
+  const f = formatOf(c.format);
+  return <>
+    <Menu wide label="Kind of video" value={f.id} options={FORMATS.map((x) => ({ id: x.id, name: x.name, note: x.about }))} set={(id) => id !== f.id && (c.ideas.length ? setAsk(id) : change(id))} disabled={!!busy || working} />
+    <Problem>{error}</Problem>
+    {ask && <Ask title={`Make it: ${formatOf(ask).name}?`} yes="New ideas" onNo={() => setAsk("")} onYes={() => { const id = ask; setAsk(""); change(id); }}><p>The Content agent pitches three new videos of this kind, and the script is written again. Clips you made stay in the campaign folder.</p></Ask>}
+  </>;
+}
+export function TopicPanel({ c, set }: PanelProps) {
   const rows: [string, string][] = [["Topic", c.topic], ["Goal", c.goal], ["Brand", c.brand], ["For", c.audience], ["Channels", c.networks.map(networkName).join(", ")], ["Shape", `${c.aspect}, about ${c.seconds} seconds, in ${c.language}`]];
-  return <div className="panel"><header><div><h2>What you asked for</h2><p>Every agent works from this brief.</p></div></header><dl className="brief">{rows.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{c.links.length > 0 && <div><dt>Links</dt><dd>{c.links.map((l) => <p key={l}><Out href={l}>{l}</Out></p>)}</dd></div>}</dl></div>;
+  return <div className="panel"><header><div><h2>What you asked for</h2><p>Every agent works from this brief.</p></div></header><dl className="brief"><div><dt>Kind</dt><dd><FormatPicker c={c} set={set} /></dd></div>{rows.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{c.links.length > 0 && <div><dt>Links</dt><dd>{c.links.map((l) => <p key={l}><Out href={l}>{l}</Out></p>)}</dd></div>}</dl></div>;
 }
 
 export function ResearchPanel(p: PanelProps) {
@@ -87,7 +100,7 @@ export function IdeasPanel(p: PanelProps) {
   const open = c.steps.approve.state === "you";
   return (
     <div className="panel">
-      <header><div><h2>{open ? "Which video shall we make?" : "The ideas"}</h2><p>{open ? "Nothing is written or filmed until you approve one." : "The Script agent works from the approved idea."}</p></div></header>
+      <header><div><h2>{open ? "Which video shall we make?" : "The ideas"}</h2><p>{formatOf(c.format).opens && `${formatOf(c.format).name}. `}{open ? "Nothing is written or filmed until you approve one." : "The Script agent works from the approved idea."}</p></div></header>
       <div className="ideas">{c.ideas.map((i, n) => <IdeaCard key={i.id + i.title} idea={i} n={n} c={c} set={set} />)}</div>
       {open && <form className="row retry" onSubmit={(e) => { e.preventDefault(); void act("no", async () => { set(await api.act(c.id, "reject", { feedback: ask })); setAsk(""); }); }}>
         <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="None of these? Say what you would like instead" aria-label="What you would like instead" /><button className="btn" disabled={!!busy}><Icon name="redo" /> Three new ideas</button></form>}
@@ -169,6 +182,7 @@ export function VideoPanel({ c, set, app, refresh, goTo }: PanelProps) {
   return (
     <div className="panel">
       <header><div><h2>{todo.length ? `${many(todo.length, "scene")} to film` : "Every scene has a clip"}</h2><p>{s.look}</p></div></header>
+      {todo.length > 0 && formatOf(c.format).attach && <p className="tip"><b>{formatOf(c.format).name}.</b> With each prompt, attach {formatOf(c.format).attach}, so every clip matches.</p>}
       <div className="bar">
         <span className="lead">Film with</span>
         <Menu label="Film with" value={film.id} options={app.films.map((f) => ({ id: f.id, name: f.name, note: f.ready ? f.about : "Not connected yet" }))} set={(id) => void act("film", async () => { await api.saveSettings({ film: id }); refresh(); })} />

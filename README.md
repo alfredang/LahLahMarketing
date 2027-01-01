@@ -34,7 +34,7 @@ It works with two more LahLah apps:
 
 | | Who | What happens |
 |---|---|---|
-| **Topic** | You | One line, such as *kaya toast breakfast sets for the office crowd*. Add your brand and audience once; the app remembers them |
+| **Topic** | You | One line, such as *an AI influencer launches a new perfume*, and the kind of video you want. Add your brand and audience once; the app remembers them |
 | **Research** | Agent | Searches for videos on the topic, checks that each link exists, and lists what to borrow. View counts appear only where a page gave one |
 | **Content** | Agent | Pitches three videos: the first two seconds, the story, and why it suits your audience |
 | **Approval** | You | Pick one, change it, or send all three back with a comment. Turn on **Auto approve** and the agent's favourite goes ahead without you |
@@ -46,6 +46,27 @@ It works with two more LahLah apps:
 ![Scene prompts ready for Meta Muse](docs-images/film.png)
 
 ![Scheduling the finished video](docs-images/schedule.png)
+
+## Pick the kind of video first
+
+Ten choices sit under the topic box, and the agents hold to the one you press. The ideas, the order of the scenes and every film prompt follow it.
+
+![Choosing the kind of video on a new campaign](docs-images/formats.png)
+
+| Kind | What you get |
+|---|---|
+| **Let the agents choose** | The kind the research favours |
+| **AI influencer** | One presenter who talks to the camera in every scene, and says they are AI |
+| **Product promotion** | The product fills the frame; no presenter |
+| **Phone style (UGC)** | Handheld, as if filmed on a phone. Never passed off as a customer's review |
+| **Unboxing** | The box opens, and what is inside comes out |
+| **How-to** | One useful thing, step by step |
+| **Problem and answer** | An annoying moment, then the fix |
+| **Mini story** | A tiny drama with a turn |
+| **Behind the scenes** | How it is made, and who makes it |
+| **Event or offer** | A date, a place and a reason to come. Only facts from your brief |
+
+Change your mind later under **Topic**: the agents pitch again from the same research. The Film step tells you which pictures to attach to each prompt, such as one of your presenter and one of your product.
 
 ## Who does the thinking
 
@@ -68,10 +89,10 @@ Higgsfield and Kling connect with your own account over MCP. Eleven more sites, 
 
 ## What was tested, and what was not
 
-State on 1 January 2027, version 1.0.0:
+State on 2 January 2027, version 1.1.0:
 
-- **Run for real:** research, ideas and scripts with the ChatGPT and the Claude subscription; Meta Muse clips added by hand; sign-in, upload, schedule, move and cancel against LahLah Post's own code on a test server.
-- **Tested against stand-ins:** opening clips in LahLah Video and bringing the export back.
+- **Run for real:** research, ideas and scripts with the ChatGPT and the Claude subscription, and the AI influencer and Product promotion kinds from topic to scene prompts; Meta Muse clips added by hand; sign-in, upload, schedule, move and cancel against LahLah Post's own code on a test server.
+- **Tested against stand-ins:** the other eight kinds of video; opening clips in LahLah Video and bringing the export back.
 - **Not run with a real account yet:** filming through Higgsfield, Kling or the API-key sites, and the writers that use a key. They follow each company's documentation. Try one short scene first.
 
 ## On your phone
@@ -103,7 +124,7 @@ Open <http://localhost:4757>.
 | `npm run build` then `npm run serve` | Builds the page once and serves it |
 | `npm run desktop:build` | The desktop app. Needs [Rust](https://rustup.rs) and [Bun](https://bun.sh) |
 
-A tag such as `v1.0.1` builds all three installers on GitHub, installs and starts each one on a clean machine, proves that an older copy updates itself, and only then publishes.
+A tag such as `v1.1.1` builds all three installers on GitHub, installs and starts each one on a clean machine, proves that an older copy updates itself, and only then publishes.
 
 ## Licence
 

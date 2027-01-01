@@ -44,7 +44,7 @@ export function Switch({ on, set, children, note }: { on: boolean; set: (v: bool
     </button>
   );
 }
-export function Menu<T extends string>({ value, options, set, label, wide }: { value: T; options: { id: T; name: string; note?: string }[]; set: (v: T) => void; label: string; wide?: boolean }) {
+export function Menu<T extends string>({ value, options, set, label, wide, disabled }: { disabled?: boolean; value: T; options: { id: T; name: string; note?: string }[]; set: (v: T) => void; label: string; wide?: boolean }) {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const box = useRef<HTMLDivElement>(null);
@@ -70,7 +70,7 @@ export function Menu<T extends string>({ value, options, set, label, wide }: { v
   };
   return (
     <div className={`menu ${wide ? "wide" : ""}`} ref={box}>
-      <button type="button" role="combobox" aria-label={label} aria-expanded={open} aria-controls={id} aria-activedescendant={open ? `${id}-${at}` : undefined} onClick={() => setOpen(!open)} onKeyDown={keys}>
+      <button disabled={disabled} type="button" role="combobox" aria-label={label} aria-expanded={open} aria-controls={id} aria-activedescendant={open ? `${id}-${at}` : undefined} onClick={() => setOpen(!open)} onKeyDown={keys}>
         <span>{options[now]?.name ?? "Choose"}</span><Icon name="down" size={14} />
       </button>
       {open && <ul id={id} role="listbox" aria-label={label}>{options.map((o, i) => <li key={o.id} id={`${id}-${i}`} role="option" aria-selected={o.id === value} className={i === at ? "at" : ""} onMouseEnter={() => setAt(i)} onClick={() => pick(i)}>{o.name}{o.note && <small>{o.note}</small>}</li>)}</ul>}

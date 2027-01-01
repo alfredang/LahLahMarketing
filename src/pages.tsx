@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { blankSteps, NETWORKS, networkName, type AppState, type Campaign, type FilmInfo, type Network, type PostState, type WriterInfo } from "../shared/types";
+import { FORMATS } from "../shared/formats";
 import { api } from "./api";
 import { FlowMap } from "./FlowMap";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { THEME_ICONS, THEME_NAMES, type ThemeControl } from "./theme";
 import { Empty, Menu, Out, Problem, Switch, useAct, when } from "./ui";
 import { Links } from "./panels";
@@ -11,7 +12,7 @@ import { UpdatesCard } from "./updates";
 const LENGTHS = [8, 16, 24, 32, 48, 60];
 export function NewPage({ app, made, goTo }: { app: AppState; made: (c: Campaign) => void; goTo: (p: "connections") => void }) {
   const s = app.settings;
-  const [q, set] = useState({ topic: "", goal: "", brand: s.brand, audience: s.audience, language: s.language, aspect: "9:16" as Campaign["aspect"], seconds: 24, networks: s.networks, autoApprove: s.autoApprove, links: "" });
+  const [q, set] = useState({ topic: "", goal: "", brand: s.brand, audience: s.audience, language: s.language, format: "auto", aspect: "9:16" as Campaign["aspect"], seconds: 24, networks: s.networks, autoApprove: s.autoApprove, links: "" });
   const { act, busy, error } = useAct();
   const put = (x: Partial<typeof q>) => set({ ...q, ...x });
   const writer = app.writers.find((w) => w.id === s.writer && w.ready) ?? app.writers.find((w) => w.ready);
@@ -20,9 +21,12 @@ export function NewPage({ app, made, goTo }: { app: AppState; made: (c: Campaign
       <FlowMap steps={{ ...blankSteps(), topic: { state: "you", note: "" } }} at="topic" auto={q.autoApprove} />
       <form className="panel" onSubmit={(e) => { e.preventDefault(); void act("new", async () => { await api.saveSettings({ brand: q.brand, audience: q.audience, language: q.language, networks: q.networks, autoApprove: q.autoApprove }); made(await api.create({ ...q, links: q.links.split(/\s+/).filter(Boolean) })); }); }}>
         <h1>What should your next video be about?</h1>
-        <textarea className="topic" rows={2} autoFocus value={q.topic} onChange={(e) => put({ topic: e.target.value })} placeholder="Kaya toast breakfast sets for the office crowd" aria-label="Topic" />
+        <textarea className="topic" rows={2} autoFocus value={q.topic} onChange={(e) => put({ topic: e.target.value })} placeholder="A new perfume, launching this month" aria-label="Topic" />
+        <fieldset className="formats"><legend>What kind of video?</legend>
+          <div role="radiogroup" aria-label="What kind of video?">{FORMATS.map((f) => <button type="button" key={f.id} role="radio" className={`format ${q.format === f.id ? "on" : ""}`} aria-checked={q.format === f.id} onClick={() => put({ format: f.id })}><Icon name={f.id as IconName} size={20} /><span><b>{f.name}</b><small>{f.about}</small></span></button>)}</div>
+        </fieldset>
         <div className="grid">
-          <label>What it has to achieve<input value={q.goal} onChange={(e) => put({ goal: e.target.value })} placeholder="200 sign-ups for a free kaya toast" /></label>
+          <label>What it has to achieve<input value={q.goal} onChange={(e) => put({ goal: e.target.value })} placeholder="People who walk in and try it" /></label>
           <label>Who it is for<input value={q.audience} onChange={(e) => put({ audience: e.target.value })} placeholder="25 to 40 year olds who work nearby" /></label>
           <label className="full">Your brand<textarea rows={2} value={q.brand} onChange={(e) => put({ brand: e.target.value })} placeholder="Name, what you sell, how you sound, and what you never say" /></label>
           <div><span className="label">Length</span><p className="row chips">{LENGTHS.map((n) => <button type="button" key={n} className={`chip ${q.seconds === n ? "on" : ""}`} aria-pressed={q.seconds === n} onClick={() => put({ seconds: n })}>{n} s</button>)}</p></div>

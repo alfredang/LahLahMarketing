@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { FORMATS } from "../shared/formats";
 import { fakePost, fakeVideo, mp4, until } from "./helpers";
 
 type Api = {
@@ -12,6 +13,7 @@ let post: Awaited<ReturnType<typeof fakePost>>;
 let video: Awaited<ReturnType<typeof fakeVideo>>;
 const asked: { system: string; prompt: string }[] = [];
 let scriptFails = "";
+let standIn: NonNullable<Parameters<typeof a.Writers.testWith>[0]>;
 
 beforeAll(async () => {
   post = await fakePost();
@@ -24,7 +26,7 @@ beforeAll(async () => {
   process.env.DEEPSEEK_API_KEY = "test-deepseek-key"; // a writer has to be connected, and the stand-in answers for it
   a.Settings.saveSettings({ writer: "deepseek" });
   a.Agents.testLookUp(async (url) => (url.includes("gone") ? "gone" : { title: "The real title", author: "The real channel" }));
-  a.Writers.testWith(async (q) => {
+  a.Writers.testWith(standIn = async (q) => {
     asked.push(q);
     if (q.system.includes("Research agent"))
       return JSON.stringify({ summary: "People watch breakfast.", patterns: ["A crunch in the first second", "One hand, one cup"], videos: [
@@ -34,7 +36,7 @@ beforeAll(async () => {
       ] });
     if (q.system.includes("Content agent")) return `Here you go:\n\`\`\`json\n${JSON.stringify({ ideas: [1, 2, 3].map((n) => ({ title: `Idea ${n}`, hook: "A crunch {loud}", angle: "Start. End.", why: "Sound." })) })}\n\`\`\``;
     if (scriptFails) throw new Error(scriptFails);
-    return JSON.stringify({ title: "Kaya toast", logline: "x", look: "x", caption: "Come by. Made with AI #kopi", captions: { youtube: "For YouTube", tiktok: "For TikTok", instagram: "For Instagram" }, scenes: [1, 2].map((n) => ({ seconds: 8, beat: `Beat ${n}`, narration: "Hi", on_screen: n === 1 ? "Crunch" : "", prompt: `9:16 vertical portrait video, about 8 seconds. ${"A fictional woman eats toast. ".repeat(5)}` })) });
+    return JSON.stringify({ title: "Kaya toast", logline: "x", look: "x", caption: "Come by. Made with AI #kopi", captions: { youtube: "For YouTube", tiktok: "For TikTok", instagram: "For Instagram" }, scenes: [1, 2].map((n) => ({ seconds: 8, beat: `Beat ${n}`, narration: "Hi", on_screen: n === 1 ? "Crunch" : "", prompt: `9:16 vertical portrait video, about 8 seconds. ${/about N seconds\. (.+?)", then/.exec(q.prompt)?.[1] ?? ""} ${"A fictional woman eats toast. ".repeat(5)}` })) });
   });
 });
 afterAll(() => (post.close(), video.close()));
@@ -96,6 +98,55 @@ describe("the agents", () => {
     scriptFails = "";
     a.Flow.go(id);
     await until(() => a.Store.load(id).steps.script.state === "done", "the second try");
+  });
+  it("makes the kind of video the person chose, in the ideas, the order of scenes and every prompt", async () => {
+    for (const f of FORMATS.slice(1)) {
+      asked.length = 0;
+      const id = await start({ format: f.id, autoApprove: true });
+      await until(() => a.Store.load(id).steps.video.state === "you", "the script");
+      const c = a.Store.load(id);
+      expect(c.format).toBe(f.id);
+      expect(asked.find((q) => q.system.includes("Content agent"))!.prompt).toContain(f.ideas);
+      const script = asked.find((q) => q.system.includes("Script agent"))!.prompt;
+      expect(script).toContain(f.scenes);
+      expect(script).toContain(f.look);
+      for (const s of c.script!.scenes) expect(s.prompt).toContain(f.opens);
+    }
+  });
+  it("sends a prompt back that is not of the chosen kind", async () => {
+    const id = await start({ format: "product" });
+    a.Flow.approve(id, "idea-1");
+    await until(() => a.Store.load(id).steps.video.state === "you", "the script");
+    const c = a.Store.load(id);
+    const bad = { title: "T", caption: "C", scenes: [{ seconds: 8, prompt: `9:16 vertical portrait video, about 8 seconds. ${"Someone talks. ".repeat(9)}` }] };
+    const good = { ...bad, scenes: [{ seconds: 8, prompt: `9:16 vertical portrait video, about 8 seconds. ${FORMATS.find((f) => f.id === "product")!.opens} ${"The bottle turns. ".repeat(9)}` }] };
+    const answers = [bad, good];
+    let asks = 0;
+    a.Writers.testWith(async () => JSON.stringify(answers[asks++]));
+    const s = await a.Agents.writeScript(c).finally(() => a.Writers.testWith(standIn));
+    expect(asks).toBe(2);
+    expect(s.scenes[0].prompt).toContain("the product is the hero");
+  });
+  it("changes the kind later: new ideas on the same research, and an unknown kind changes nothing", async () => {
+    const id = await start();
+    expect(a.Store.load(id).format).toBe("auto");
+    const found = a.Store.load(id).research;
+    expect(() => a.Flow.changeFormat(id, "nonsense")).toThrow(/no such kind/);
+    a.Flow.changeFormat(id, "influencer");
+    await until(() => a.Store.load(id).steps.approve.state === "you", "new ideas");
+    const c = a.Store.load(id);
+    expect(c.format).toBe("influencer");
+    expect(c.research).toEqual(found);
+    expect(asked.at(-1)!.prompt).toContain("openly AI");
+  });
+  it("still runs a campaign from before the kinds existed", async () => {
+    const id = await start();
+    const c = a.Store.load(id);
+    delete c.format;
+    a.Store.save(c);
+    a.Flow.approve(id, "idea-1");
+    await until(() => a.Store.load(id).steps.video.state === "you", "the script");
+    expect(asked.at(-1)!.prompt).not.toContain("kind of video the person chose");
   });
   it("needs a topic", () => expect(() => a.Flow.create({ topic: " " })).toThrow(/topic/));
 });

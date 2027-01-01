@@ -118,3 +118,7 @@ video { background: var(--stage); display: block; }
 @keyframes march { to { background-position: 16px 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-width: 1180px) { .split, .two { grid-template-columns: minmax(0, 1fr); } .ideas { grid-template-columns: minmax(0, 1fr); } }
+
+/* kind of video */
+.formats { border: 0; margin: 0; padding: 0; min-width: 0; } .formats legend { padding: 0 0 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); } .formats > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.format { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid var(--hairline-strong); border-radius: 12px; background: var(--card); text-align: left; cursor: pointer; } .format:hover { border-color: var(--faint); } .format svg { flex: none; color: var(--muted); } .format span { display: grid; min-width: 0; } .format b { font-weight: 600; } .format small { color: var(--muted); font-size: 12.5px; line-height: 1.35; } .format.on { background: var(--ember-soft); border-color: var(--ember); } .format.on svg { color: var(--ember-ink); } .format.on small { color: var(--ink); }

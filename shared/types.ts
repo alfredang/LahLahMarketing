@@ -88,6 +88,8 @@ export interface Campaign {
   brand: string;
   goal: string;
   language: string;
+  /** An id from shared/formats.ts. Missing in campaigns made before 1.1.0: the agents choose. */
+  format?: string;
   aspect: Aspect;
   seconds: number;
   networks: Network[];

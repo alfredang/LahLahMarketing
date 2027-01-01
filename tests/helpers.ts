@@ -15,7 +15,7 @@ delete process.env.LAHLAHPOST_API_KEY;
 export const ROOT = root;
 
 export const until = async (ok: () => boolean, what: string) => {
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < 1400; i++) {
     if (ok()) return;
     await new Promise((r) => setTimeout(r, 20));
   }

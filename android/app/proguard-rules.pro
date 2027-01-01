@@ -1,0 +1,4 @@
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.**
+-keepclassmembers class sg.com.tertiarycourses.lahlahmarketing.** { *** Companion; }
+-keepclasseswithmembers class sg.com.tertiarycourses.lahlahmarketing.** { kotlinx.serialization.KSerializer serializer(...); }

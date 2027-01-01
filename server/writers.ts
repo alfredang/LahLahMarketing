@@ -162,8 +162,8 @@ export async function writers(fresh = false): Promise<WriterInfo[]> {
   const chosen = readSettings().models;
   const [codex, claude] = await Promise.all([signInState("codex", fresh), signInState("claude", fresh)]);
   return [
-    { id: "codex", name: "ChatGPT subscription", kind: "signin", about: "Sign in with your OpenAI account", ...codex, install: "https://developers.openai.com/codex/cli", model: chosen.codex ?? "", web: true, tested: true },
-    { id: "claude", name: "Claude subscription", kind: "signin", about: "Sign in with your Claude account", ...claude, install: "https://code.claude.com/docs/en/setup", model: chosen.claude ?? "", web: true, tested: true },
+    { id: "codex", name: "ChatGPT subscription", kind: "signin", about: "Sign in with your OpenAI account", ...codex, install: "https://chatgpt.com/download/", model: chosen.codex ?? "", web: true, tested: true },
+    { id: "claude", name: "Claude subscription", kind: "signin", about: "Sign in with your Claude account", ...claude, install: "https://claude.com/download", model: chosen.claude ?? "", web: true, tested: true },
     ...KEYED.map((w): WriterInfo => ({ id: w.id, name: w.name, kind: w.kind, about: w.about, ready: hasKey(w.env), keyPage: w.keyPage, model: chosen[w.id] ?? w.fixed ?? "", web: false, tested: false })),
   ];
 }

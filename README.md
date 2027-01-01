@@ -74,10 +74,12 @@ Open **Connections** and choose one.
 
 | | How it connects | Searches the web |
 |---|---|---|
-| **ChatGPT subscription** | Sign in with your OpenAI account. Needs the [Codex](https://developers.openai.com/codex/cli) program | Yes |
-| **Claude subscription** | Sign in with your Claude account. Needs [Claude Code](https://code.claude.com/docs/en/setup) | Yes |
+| **ChatGPT subscription** | Sign in with your OpenAI account. Install the [ChatGPT desktop app](https://chatgpt.com/download/) first | Yes |
+| **Claude subscription** | Sign in with your Claude account. Install the [Claude desktop app](https://claude.com/download) first | Yes |
 | **MiniMax subscription** | The key that comes with your plan. MiniMax offers no browser sign-in to other apps | No |
 | **DeepSeek, Kimi, Gemini, GLM, OpenRouter, OpenAI, Claude API** | Your own API key | No |
+
+LahLah Marketing uses the sign-in program inside those desktop apps, so there is nothing to type in a terminal. On Windows this has not been tried with the real desktop apps yet: if no Sign in button appears, use a key.
 
 A writer that cannot search works from YouTube results, when YouTube is connected in LahLah Post, or from links you paste under **Videos you already like**.
 
@@ -89,7 +91,7 @@ Higgsfield and Kling connect with your own account over MCP. Eleven more sites, 
 
 ## What was tested, and what was not
 
-State on 2 January 2027, version 1.1.0:
+State on 2 January 2027, version 1.1.1:
 
 - **Run for real:** research, ideas and scripts with the ChatGPT and the Claude subscription, and the AI influencer and Product promotion kinds from topic to scene prompts; Meta Muse clips added by hand; sign-in, upload, schedule, move and cancel against LahLah Post's own code on a test server.
 - **Tested against stand-ins:** the other eight kinds of video; opening clips in LahLah Video and bringing the export back.

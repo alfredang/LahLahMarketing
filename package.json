@@ -1,7 +1,7 @@
 {
   "name": "lahlah-marketing",
   "productName": "LahLah Marketing",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "LahLah Marketing: agents that research viral videos, write the script, film it, and schedule the post through LahLah Video and LahLah Post.",

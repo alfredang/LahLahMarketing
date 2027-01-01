@@ -1,9 +1,10 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { mp4, ROOT } from "./helpers";
 import { sceneCount } from "../server/agents";
-import { childEnv, redact } from "../server/env";
+import { childEnv, desktopAppPrograms, redact } from "../server/env";
 import { argsFor, films, videoLinks, videoSeconds, valueOf } from "../server/film/index";
 import { saveKey } from "../server/keys";
 import { readSettings, saveSettings } from "../server/settings";
@@ -73,5 +74,24 @@ describe("keys", () => {
     saveSettings({ theme: "pink", brand: "Kampong Kopi", other: 1 } as never);
     expect(readSettings()).toMatchObject({ theme: "light", brand: "Kampong Kopi" });
     expect(readSettings()).not.toHaveProperty("other");
+  });
+});
+
+describe("sign-in programs inside the desktop apps", () => {
+  const put = (...at: string[]) => { const f = path.join(...at); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, ""); return path.dirname(f); };
+  it("finds ChatGPT's and the newest Claude's on a Mac", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "lm-home-"));
+    const apps = path.join(home, "Apps");
+    const gpt = put(apps, "ChatGPT.app", "Contents", "Resources", "codex-cli", "bin", "codex");
+    const at = (v: string) => put(home, "Library", "Application Support", "Claude", "claude-code", v, "ab12", "claude.app", "Contents", "MacOS", "claude");
+    at("2.1.99");
+    const newest = at("2.1.358");
+    expect(desktopAppPrograms(home, "darwin", apps)).toEqual([gpt, newest]);
+  });
+  it("finds Claude's on Windows, and nothing where nothing is", () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "lm-home-"));
+    const dir = put(home, "Roaming", "Claude", "claude-code", "2.1.358", "claude.exe");
+    expect(desktopAppPrograms(home, "win32", "", path.join(home, "Roaming"))).toEqual([dir]);
+    expect(desktopAppPrograms(path.join(home, "empty"), "darwin", path.join(home, "none"))).toEqual([]);
   });
 });

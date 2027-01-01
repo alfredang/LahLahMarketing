@@ -46,12 +46,14 @@ export function run(cmd: string, args: string[], opts: { input?: string; cwd?: s
 }
 
 const versions = new Map<string, Promise<string | null>>();
-/** "claude --version" and friends, asked once per run. null = not installed. */
+/** "claude --version" and friends, asked once per run. null = not installed, and asked again next time: it may be installed by then. */
 export function toolVersion(cmd: string, args = ["--version"]): Promise<string | null> {
   if (!versions.has(cmd))
     versions.set(
       cmd,
       run(cmd, args, { timeoutMs: 15_000 }).then((r) => (r.missing || r.code !== 0 ? null : (r.stdout || r.stderr).trim().split("\n")[0] || "installed")),
     );
-  return versions.get(cmd)!;
+  const asked = versions.get(cmd)!;
+  void asked.then((v) => { if (v === null && versions.get(cmd) === asked) versions.delete(cmd); });
+  return asked;
 }

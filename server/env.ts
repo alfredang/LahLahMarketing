@@ -48,12 +48,36 @@ export function log(...parts: unknown[]) {
 }
 
 /**
+ * The ChatGPT and Claude desktop apps carry the two sign-in programs inside them. Looking there means a
+ * person installs an ordinary app and signs in: nobody has to open a terminal.
+ */
+export function desktopAppPrograms(home: string, platform: string = process.platform, apps = "/Applications", appData = process.env.APPDATA): string[] {
+  const out: string[] = [];
+  if (platform === "darwin") for (const at of [apps, path.join(home, "Applications")]) out.push(path.join(at, "ChatGPT.app", "Contents", "Resources", "codex-cli", "bin"));
+  // Claude keeps its program in a folder per version: claude-code/2.1.358/<build>/claude.app/Contents/MacOS/claude
+  const base = platform === "darwin" ? path.join(home, "Library", "Application Support", "Claude", "claude-code") : platform === "win32" && appData ? path.join(appData, "Claude", "claude-code") : "";
+  const program = platform === "win32" ? "claude.exe" : "claude";
+  const find = (dir: string, deep: number): string | null => {
+    let here: fs.Dirent[];
+    try { here = fs.readdirSync(dir, { withFileTypes: true }); } catch { return null; }
+    if (here.some((e) => e.isFile() && e.name === program)) return dir;
+    if (deep > 0) for (const e of here) if (e.isDirectory()) { const hit = find(path.join(dir, e.name), deep - 1); if (hit) return hit; }
+    return null;
+  };
+  if (base && fs.existsSync(base)) {
+    const newest = fs.readdirSync(base).filter((v) => /^\d/.test(v)).sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
+    for (const v of newest) { const dir = find(path.join(base, v), 4); if (dir) { out.push(dir); break; } }
+  }
+  return out.filter((d) => fs.existsSync(d));
+}
+
+/**
  * Environment for a child process: the user's own, without any API key. `claude` and `codex` are used with
  * the person's subscription, and both would quietly bill a key instead if they found one.
  */
 export function childEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   const home = process.env.HOME || process.env.USERPROFILE || "";
-  const more = [path.join(home, ".local", "bin"), "/opt/homebrew/bin", "/usr/local/bin"].filter((p) => p && fs.existsSync(p));
+  const more = [path.join(home, ".local", "bin"), "/opt/homebrew/bin", "/usr/local/bin"].filter((p) => p && fs.existsSync(p)).concat(desktopAppPrograms(home)); // the person's own copy comes first
   const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !SECRET_NAMES.includes(k) && !SECRET_RE.test(k)));
   return { ...clean, PATH: [process.env.PATH, ...more].filter(Boolean).join(path.delimiter), ...extra };
 }

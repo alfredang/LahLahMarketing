@@ -68,7 +68,7 @@ function Writer({ w, on, use, refresh }: { w: WriterInfo; on: boolean; use: () =
     <li className={`conn ${on ? "on" : ""}`}>
       <button className="pickme" role="radio" aria-checked={on} disabled={!w.ready} onClick={use}><i /><span><b>{w.name}</b><small>{w.about}</small></span></button>
       <span className={w.ready ? "state published" : "state"}>{w.ready ? (w.kind === "signin" ? "Signed in" : "Key saved") : "Not connected"}</span>
-      {w.kind === "signin" ? w.installed ? <button className="btn" disabled={!!busy} onClick={() => void act("in", async () => { await api.writerSignIn(w.id); for (let i = 0; i < 90; i++) { await new Promise((ok) => setTimeout(ok, 2000)); if ((await api.state(true)).writers.find((x) => x.id === w.id)?.ready) break; } refresh(); })}>{busy === "in" ? "Waiting for the browser" : w.ready ? "Sign in again" : "Sign in"}</button> : <Out href={w.install!} className="btn">Install it first</Out> : <button className="btn" onClick={() => setOpen(!open)}>{w.ready ? "Change" : "Add key"}</button>}
+      {w.kind === "signin" ? w.installed ? <button className="btn" disabled={!!busy} onClick={() => void act("in", async () => { await api.writerSignIn(w.id); for (let i = 0; i < 90; i++) { await new Promise((ok) => setTimeout(ok, 2000)); if ((await api.state(true)).writers.find((x) => x.id === w.id)?.ready) break; } refresh(); })}>{busy === "in" ? "Waiting for the browser" : w.ready ? "Sign in again" : "Sign in"}</button> : <Out href={w.install!} className="btn">{w.id === "codex" ? "Get the ChatGPT app" : "Get the Claude app"}</Out> : <button className="btn" onClick={() => setOpen(!open)}>{w.ready ? "Change" : "Add key"}</button>}
       {(open || (on && w.ready)) && <div className="more">
         {open && w.kind !== "signin" && <KeyBox label={w.kind === "subscription" ? "Subscription key of your plan" : "API key"} page={w.keyPage} has={w.ready} save={async (value) => { await api.saveKey({ writer: w.id, value }); refresh(); }} />}
         {w.id === "minimax" && open && <p className="hint">MiniMax has no browser sign-in for other apps. Your plan page gives you a subscription key instead: it uses your plan, not pay-as-you-go credit.</p>}
@@ -76,6 +76,7 @@ function Writer({ w, on, use, refresh }: { w: WriterInfo; on: boolean; use: () =
         {!w.web && w.ready && <p className="hint">This writer cannot search the web. The Research agent then uses YouTube through LahLah Post, or the links you paste.</p>}
         {!w.tested && w.ready && <p className="hint">Connected from its public documentation; not yet tried by our team.</p>}
       </div>}
+      {w.kind === "signin" && !w.installed && <div className="more"><p className="hint">Install the {w.id === "codex" ? "ChatGPT" : "Claude"} desktop app, open it once and sign in there. Then press Check again, and a Sign in button appears here. If it does not, choose a writer with a key.</p><button className="btn" disabled={!!busy} onClick={() => void act("look", async () => { await api.state(true); refresh(); })}>{busy === "look" ? "Looking" : "Check again"}</button></div>}
       <Problem>{error}</Problem>
     </li>
   );
